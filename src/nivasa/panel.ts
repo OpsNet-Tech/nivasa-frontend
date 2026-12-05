@@ -6,6 +6,7 @@
  * Unsupported Core APIs fail closed instead of silently pretending to work.
  */
 import type { Connection } from "home-assistant-js-websocket";
+import { computeFormatFunctions } from "../common/translations/entity-state";
 import type { CurrentUser, HomeAssistant, PanelInfo, Route } from "../types";
 import { NivasaClient } from "./client";
 import { registerNivasaConnection } from "./connection";
@@ -96,10 +97,23 @@ export async function mountNivasaLovelace(
   ]);
   const initial = buildNivasaRegistrySnapshot(initialStates, initialEntities);
   const currentUser = options.hass.user as CurrentUser | undefined;
+  const localize = options.hass.localize;
+  const locale = options.hass.locale;
+  const config = options.hass.config;
+  const formatters = await computeFormatFunctions(
+    localize,
+    locale,
+    config,
+    initial.entities,
+    initial.devices,
+    {},
+    {}
+  );
 
   const hass = {
     ...options.hass,
     connection,
+    ...formatters,
     user: {
       id: currentUser?.id ?? "nivasa",
       name: currentUser?.name ?? "Nivasa user",
@@ -182,10 +196,21 @@ export async function mountNivasaLovelace(
       ]);
       const snapshot = buildNivasaRegistrySnapshot(states, entities);
       if (!active || requestController.signal.aborted) return;
+      const updatedFormatters = await computeFormatFunctions(
+        localize,
+        locale,
+        config,
+        snapshot.entities,
+        snapshot.devices,
+        {},
+        {}
+      );
+      if (!active || requestController.signal.aborted) return;
       Object.assign(hass, {
         states: snapshot.states,
         entities: snapshot.entities,
         devices: snapshot.devices,
+        ...updatedFormatters,
       });
       panel.hass = { ...hass };
     } finally {

@@ -48,6 +48,25 @@ describe("buildNivasaRegistrySnapshot", () => {
     });
   });
 
+  it("normalizes missing timestamps for Home Assistant state compatibility", () => {
+    const snapshot = buildNivasaRegistrySnapshot(
+      [
+        {
+          entity_id: "sensor.timestamp_missing",
+          state: "unknown",
+          attributes: {},
+          last_changed: null,
+          last_updated: null,
+        },
+      ],
+      []
+    );
+    expect(snapshot.states["sensor.timestamp_missing"]).toMatchObject({
+      last_changed: "1970-01-01T00:00:00.000Z",
+      last_updated: "1970-01-01T00:00:00.000Z",
+    });
+  });
+
   it("keeps unavailable registry entities discoverable without inventing a state", () => {
     const snapshot = buildNivasaRegistrySnapshot([], [{
       entity_id: "sensor.offline_temperature",

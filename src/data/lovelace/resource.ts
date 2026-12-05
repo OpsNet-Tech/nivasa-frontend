@@ -1,5 +1,6 @@
 import type { Connection } from "home-assistant-js-websocket";
 import type { HomeAssistant } from "../../types";
+import { getNivasaClient } from "../../nivasa/connection";
 
 export interface LovelaceInfo {
   resource_mode: "yaml" | "storage";
@@ -16,10 +17,10 @@ export interface LovelaceResourcesMutableParams {
   url: string;
 }
 
-export const fetchResources = (conn: Connection): Promise<LovelaceResource[]> =>
-  conn.sendMessagePromise({
-    type: "lovelace/resources",
-  });
+export const fetchResources = (conn: Connection): Promise<LovelaceResource[]> => {
+  if (getNivasaClient(conn)) return Promise.resolve([]);
+  return conn.sendMessagePromise({ type: "lovelace/resources" });
+};
 
 export const createResource = (
   hass: HomeAssistant,

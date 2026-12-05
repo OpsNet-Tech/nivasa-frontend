@@ -191,27 +191,39 @@ export class NivasaClient {
   ): NivasaStateSubscription {
     let active = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let controller: AbortController | undefined;
     let inFlight = false;
     let previous = "";
     const poll = async () => {
       if (!active || inFlight) return;
       inFlight = true;
+      controller = new AbortController();
       try {
-        const config = await this.getConfig();
+        const config = await this.getConfig(controller.signal);
+        if (!active) return;
         const fingerprint = JSON.stringify(config);
         if (fingerprint !== previous) {
           previous = fingerprint;
           listener(config);
         }
       } catch (error) {
-        if (active) onError?.(error);
+        if (active && !(error instanceof DOMException && error.name === "AbortError")) {
+          onError?.(error);
+        }
       } finally {
         inFlight = false;
+        controller = undefined;
         if (active) timer = setTimeout(poll, this.pollIntervalMs);
       }
     };
     void poll();
-    return { unsubscribe: () => { active = false; if (timer !== undefined) clearTimeout(timer); } };
+    return {
+      unsubscribe: () => {
+        active = false;
+        if (timer !== undefined) clearTimeout(timer);
+        controller?.abort();
+      },
+    };
   }
 
   /**

@@ -5,6 +5,21 @@
  * entities. This client intentionally implements only the documented
  * /v1/lovelace REST contract; it is not a Home Assistant Core/WebSocket shim.
  */
+export interface NivasaCapabilities {
+  dashboard: {
+    view: boolean;
+    edit: boolean;
+  };
+  devices: {
+    viewState: boolean;
+    operate: boolean;
+    configure: boolean;
+  };
+  history: {
+    view: boolean;
+  };
+}
+
 export interface NivasaEntityState {
   entity_id: string;
   state: string;
@@ -144,6 +159,10 @@ export class NivasaClient {
 
   getConfig(signal?: AbortSignal): Promise<NivasaDashboardConfig> {
     return this.request<NivasaDashboardConfig>("/config", {}, signal);
+  }
+
+  getCapabilities(signal?: AbortSignal): Promise<NivasaCapabilities> {
+    return this.request<NivasaCapabilities>("/capabilities", {}, signal);
   }
 
   getStates(signal?: AbortSignal): Promise<NivasaEntityState[]> {

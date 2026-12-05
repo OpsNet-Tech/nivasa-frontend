@@ -106,10 +106,17 @@ describe("NivasaClient", () => {
 
   it("aborts an in-flight config poll when the subscription is released", async () => {
     let requestSignal: AbortSignal | undefined;
-    const fetchImpl = vi.fn<typeof fetch>((_input, init) => new Promise<Response>((_resolve, reject) => {
-      requestSignal = init?.signal as AbortSignal;
-      requestSignal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
-    }));
+    const fetchImpl = vi.fn<typeof fetch>(
+      (_input, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          requestSignal = init?.signal as AbortSignal;
+          requestSignal.addEventListener(
+            "abort",
+            () => reject(new DOMException("Aborted", "AbortError")),
+            { once: true }
+          );
+        })
+    );
     const client = new NivasaClient({
       baseUrl: "https://api.example.test",
       tenantId: "tenant-123",

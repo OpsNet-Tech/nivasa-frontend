@@ -102,7 +102,7 @@ export class NivasaClient {
   private readonly pollIntervalMs: number;
   private dashboardMetadata?: { dashboard_id: string | null; version: number };
 
-  rememberDashboardMetadata(config: NivasaDashboardConfig): void {
+  private _rememberDashboardMetadata(config: NivasaDashboardConfig): void {
     const incoming = config._nivasa;
     if (!incoming) return;
     const current = this.dashboardMetadata;

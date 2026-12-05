@@ -30,6 +30,11 @@ describe("buildNivasaRegistrySnapshot", () => {
     ]);
 
     expect(snapshot.states["sensor.living_room_temperature_a1b2c3d4"].state).toBe("24.5");
+    expect(snapshot.states["sensor.living_room_temperature_a1b2c3d4"].context).toMatchObject({
+      id: "nivasa-sensor.living_room_temperature_a1b2c3d4-2026-12-05T10:00:00.000Z",
+      parent_id: null,
+      user_id: null,
+    });
     expect(snapshot.entities["sensor.living_room_temperature_a1b2c3d4"]).toMatchObject({
       device_id: "device-1",
       name: "Living Room Temperature",

@@ -64,3 +64,10 @@ Required next steps:
 The current environmental sensor profile is telemetry-only. This provider
 must not expose switch/light/fan/cover commands until the corresponding
 Nivasa capability command contract and firmware acknowledgement path exist.
+
+
+## Lovelace integration progress
+
+The frontend's native Lovelace config helpers now use the Nivasa provider for dashboard load/save, skip HA resource API calls, and subscribe to dashboard changes by bounded REST polling. A read-only registry projection maps Nivasa state/entity responses into the entity and device record shapes used by Lovelace cards and selectors; it deliberately does not fabricate areas, floors, HA services, or actuator capabilities. The registry subscription refreshes the combined state/entity snapshot every five seconds.
+
+This is still not a complete standalone application bootstrap. The upstream shell currently obtains Home Assistant auth and a Core WebSocket connection, then starts many Core-only subscriptions. A Nivasa host/bootstrap and constrained Home Assistant facade must be implemented before the app can render end-to-end without Home Assistant Core. Do not treat the provider client or registry projection as proof that the Lovelace dashboard is already operational.

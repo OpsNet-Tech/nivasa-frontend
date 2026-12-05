@@ -95,6 +95,7 @@ describe("NivasaClient", () => {
     const fetchImpl = vi.fn<typeof fetch>()
       .mockResolvedValueOnce(response(initial))
       .mockResolvedValueOnce(response(savedV1))
+      .mockResolvedValueOnce(response(initial))
       .mockResolvedValueOnce(response(savedV2));
     const client = new NivasaClient({
       baseUrl: "https://api.example.test",
@@ -106,6 +107,7 @@ describe("NivasaClient", () => {
 
     await client.getConfig();
     await client.saveConfig(initial);
+    await client.getConfig();
     await client.saveConfig(initial);
 
     expect(fetchImpl.mock.calls[1][1]?.method).toBe("POST");

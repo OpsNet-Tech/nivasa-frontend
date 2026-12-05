@@ -267,6 +267,7 @@ module.exports.config = {
         onboarding: "./src/entrypoints/onboarding.ts",
         core: "./src/entrypoints/core.ts",
         "custom-panel": "./src/entrypoints/custom-panel.ts",
+        "nivasa-lovelace": "./src/entrypoints/nivasa.ts",
         ...module.exports.mapWorkerEntry(),
       },
       outputPath: outputPath(paths.app_output_root, latestBuild),
@@ -276,6 +277,9 @@ module.exports.config = {
       isStatsBuild,
       isTestBuild,
       isWDS,
+      // The Nivasa tenant shell loads this entrypoint by a stable URL; all
+      // async chunks remain content-hashed and share the same public path.
+      dontHash: new Set(["nivasa-lovelace"]),
     };
   },
 

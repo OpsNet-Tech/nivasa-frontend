@@ -11,6 +11,7 @@ NivasaV2 compatibility routes:
 | Operation | Nivasa endpoint | Permission enforced by API |
 |---|---|---|
 | Dashboard read | `GET /v1/lovelace/config` | `dashboard:view` |
+| Effective UI capabilities | `GET /v1/lovelace/capabilities` | `dashboard:view` (per-capability checks returned by API) |
 | Dashboard create | `POST /v1/lovelace/config` | `dashboard:edit` |
 | Dashboard update | `PUT /v1/lovelace/config` | `dashboard:edit`, version checked |
 | Live-state snapshot | `GET /v1/lovelace/states` | `device:view_state` |
@@ -33,7 +34,9 @@ renders the native `hui-root` dashboard and its native card/editor tree. It
 does not recreate Lovelace using Nivasa-specific cards.
 
 The host passes the Nivasa-scoped client and a shell-provided Home Assistant
-presentation context (locale, translations, config and theme). The adapter
+presentation context (locale, translations, config and theme). The adapter reads
+home-scoped capabilities from Nivasa and exposes the native dashboard editor only
+when the server grants `dashboard:edit`. The adapter
 provides a connection identity used only to resolve the Nivasa client from
 Lovelace's native config helpers. Core WebSocket methods and service/API calls
 fail closed; they are not simulated. Entity state and registry snapshots are
@@ -60,6 +63,10 @@ const mounted = await mountNivasaLovelace(dashboardContainer, {
 /// On home/tenant switch or logout:
 mounted.unmount();
 ```
+
+The panel runs in embedded mode: native view navigation is routed back through
+the Nivasa host rather than changing the tenant URL or browser history. Home
+Assistant Core add/device/automation menus remain hidden in this mode.
 
 The host must construct a fresh client and mount for each selected home.
 Never put bearer tokens in URLs, dashboard configuration, or persistent

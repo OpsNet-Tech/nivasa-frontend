@@ -128,11 +128,19 @@ export async function mountNivasaLovelace(
     panel?: PanelInfo;
     route?: Route;
     narrow?: boolean;
+    embedded?: boolean;
   };
   panel.hass = hass;
   panel.panel = hass.panels.lovelace;
   panel.route = { prefix: "/lovelace", path: "/" };
   panel.narrow = container.clientWidth < 600;
+  panel.embedded = true;
+  const onViewNavigate = (event: Event) => {
+    const path = (event as CustomEvent<{ path?: string }>).detail?.path ?? "";
+    if (!panel.route) return;
+    panel.route = { ...panel.route, path: path ? `/${path}` : "/" };
+  };
+  panel.addEventListener("view-navigate", onViewNavigate);
   container.replaceChildren(panel);
 
   let active = true;
@@ -203,6 +211,7 @@ export async function mountNivasaLovelace(
       controller?.abort();
       resizeObserver?.disconnect();
       if (!resizeObserver) window.removeEventListener("resize", updateNarrow);
+      panel.removeEventListener("view-navigate", onViewNavigate);
       panel.remove();
     },
   };

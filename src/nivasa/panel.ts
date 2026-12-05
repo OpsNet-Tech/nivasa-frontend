@@ -11,6 +11,7 @@ import type { CurrentUser, HomeAssistant, PanelInfo, Route } from "../types";
 import type { NivasaClient } from "./client";
 import { registerNivasaConnection } from "./connection";
 import { buildNivasaRegistrySnapshot } from "./registry";
+import { fetchNivasaHistoryStates } from "./history";
 
 export type NivasaLovelaceContext = Pick<
   HomeAssistant,
@@ -51,50 +52,6 @@ export interface NivasaLovelaceMount {
   unmount: () => void;
 }
 
-const fetchHistoryStates = async (
-  client: NivasaClient,
-  entityIds: string[],
-  startTime: Date,
-  endTime: Date,
-  signal?: AbortSignal,
-  cursors?: Map<string, Set<string>>
-): Promise<Record<string, { s: string; a?: Record<string, unknown>; lc?: number; lu: number }[]>> => {
-  const histories = await Promise.all(entityIds.map((entityId) => {
-    const cursor = cursors?.get(entityId);
-    const latest = cursor?.size
-      ? Math.max(...[...cursor].map((key) => Number(key.split("|", 1)[0])))
-      : undefined;
-    const from = latest === undefined
-      ? startTime
-      : new Date(Math.max(startTime.getTime(), latest * 1000 - 1000));
-    return client.getHistory(entityId, { from, to: endTime, limit: 1000 }, signal);
-  }));
-  const result: Record<string, { s: string; a?: Record<string, unknown>; lc?: number; lu: number }[]> = {};
-  for (const history of histories.flat()) {
-    const seen = cursors?.get(history.entity_id) ?? new Set<string>();
-    const samples = history.samples.flatMap((sample) => {
-      const updated = Date.parse(sample.last_updated);
-      const changed = Date.parse(sample.last_changed);
-      if (!Number.isFinite(updated)) return [];
-      const key = String(updated / 1000) + "|" + sample.state;
-      if (seen.has(key)) return [];
-      seen.add(key);
-      return [{
-        s: sample.state,
-        a: sample.attributes,
-        ...(Number.isFinite(changed) && changed !== updated ? { lc: changed / 1000 } : {}),
-        lu: updated / 1000,
-      }];
-    });
-    if (samples.length) result[history.entity_id] = samples;
-    if (cursors) {
-      while (seen.size > 1200) seen.delete(seen.values().next().value as string);
-      cursors.set(history.entity_id, seen);
-    }
-  }
-  return result;
-};
-
 const unsupported = (api: string): never => {
   throw new Error(`Nivasa Lovelace does not expose Home Assistant Core API: ${api}`);
 };
@@ -126,7 +83,7 @@ const createConnectionIdentity = (client: NivasaClient): Connection =>
         controller = new AbortController();
         try {
           const endTime = new Date();
-          const states = await fetchHistoryStates(client, entityIds, startTime, endTime, controller.signal, cursors);
+          const states = await fetchNivasaHistoryStates(client, entityIds, startTime, endTime, controller.signal, cursors);
           if (!active || controller.signal.aborted) return;
           callback({ states, start_time: startTime.getTime() / 1000, end_time: endTime.getTime() / 1000 });
         } finally {
@@ -237,7 +194,7 @@ export async function mountNivasaLovelace(
         const entityIds = Array.isArray(message.entity_ids) ? message.entity_ids : [];
         const startTime = message.start_time ? new Date(message.start_time) : new Date(Date.now() - 24 * 60 * 60 * 1000);
         const endTime = message.end_time ? new Date(message.end_time) : new Date();
-        return fetchHistoryStates(options.client, entityIds, startTime, endTime) as never;
+        return fetchNivasaHistoryStates(options.client, entityIds, startTime, endTime) as never;
       }
       if (message.type === "recorder/statistics_during_period") return {} as never;
       if (message.type === "recorder/get_statistics_metadata") return [] as never;

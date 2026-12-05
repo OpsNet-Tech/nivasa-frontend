@@ -178,7 +178,7 @@ export class NivasaClient {
 
   async getConfig(signal?: AbortSignal): Promise<NivasaDashboardConfig> {
     const config = await this._request<NivasaDashboardConfig>("/config", {}, signal);
-    this.rememberDashboardMetadata(config);
+    this._rememberDashboardMetadata(config);
     return config;
   }
 
@@ -227,7 +227,7 @@ export class NivasaClient {
           method: "POST",
           body: JSON.stringify({ config }),
         });
-    this.rememberDashboardMetadata(saved);
+    this._rememberDashboardMetadata(saved);
     return saved;
   }
 

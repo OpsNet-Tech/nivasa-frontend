@@ -2,7 +2,10 @@ import "@webcomponents/scoped-custom-element-registry/scoped-custom-element-regi
 import "../resources/scoped-registry-ready";
 import "../resources/append-ha-style";
 
-import type { NivasaLovelaceHostOptions, NivasaLovelaceMount } from "../nivasa/panel";
+import type {
+  NivasaLovelaceHostOptions,
+  NivasaLovelaceMount,
+} from "../nivasa/panel";
 import { mountNivasaLovelace } from "../nivasa/panel";
 import { NivasaClient } from "../nivasa/client";
 import { computeLocalize } from "../common/translations/localize";
@@ -47,7 +50,7 @@ const flattenTranslations = (
 };
 
 const englishResources = {
-  en: flattenTranslations(englishTranslations as Record<string, unknown>),
+  en: flattenTranslations(englishTranslations as unknown as Record<string, unknown>),
 };
 const englishLocalize = computeLocalize(
   document.createElement("div"),

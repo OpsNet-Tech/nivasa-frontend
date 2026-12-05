@@ -135,22 +135,30 @@ export async function mountNivasaLovelace(
 
   let active = true;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let controller: AbortController | undefined;
   let inFlight = false;
   const interval = Math.max(1000, Math.min(options.pollIntervalMs ?? 5000, 60000));
 
   const refresh = async () => {
-    const [states, entities] = await Promise.all([
-      options.client.getStates(),
-      options.client.getEntities(),
-    ]);
-    const snapshot = buildNivasaRegistrySnapshot(states, entities);
     if (!active) return;
-    Object.assign(hass, {
-      states: snapshot.states,
-      entities: snapshot.entities,
-      devices: snapshot.devices,
-    });
-    panel.hass = { ...hass };
+    const requestController = new AbortController();
+    controller = requestController;
+    try {
+      const [states, entities] = await Promise.all([
+        options.client.getStates(requestController.signal),
+        options.client.getEntities(requestController.signal),
+      ]);
+      const snapshot = buildNivasaRegistrySnapshot(states, entities);
+      if (!active || requestController.signal.aborted) return;
+      Object.assign(hass, {
+        states: snapshot.states,
+        entities: snapshot.entities,
+        devices: snapshot.devices,
+      });
+      panel.hass = { ...hass };
+    } finally {
+      if (controller === requestController) controller = undefined;
+    }
   };
 
   const poll = async () => {
@@ -159,6 +167,7 @@ export async function mountNivasaLovelace(
     try {
       await refresh();
     } catch (error) {
+      if (!active || (error instanceof DOMException && error.name === "AbortError")) return;
       // Keep the last known snapshot visible; host may surface this event.
       container.dispatchEvent(new CustomEvent("nivasa-lovelace-error", {
         detail: error,
@@ -179,6 +188,7 @@ export async function mountNivasaLovelace(
     unmount: () => {
       active = false;
       if (timer !== undefined) clearTimeout(timer);
+      controller?.abort();
       panel.remove();
     },
   };

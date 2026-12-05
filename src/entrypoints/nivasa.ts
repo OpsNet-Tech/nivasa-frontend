@@ -4,6 +4,7 @@ import "../resources/append-ha-style";
 
 import type { NivasaLovelaceHostOptions, NivasaLovelaceMount } from "../nivasa/panel";
 import { mountNivasaLovelace } from "../nivasa/panel";
+import { NivasaClient } from "../nivasa/client";
 
 /**
  * Small browser bridge for the Nivasa tenant shell. The tenant application
@@ -17,6 +18,7 @@ declare global {
         container: HTMLElement,
         options: NivasaLovelaceHostOptions
       ) => Promise<NivasaLovelaceMount>;
+      createClient: (options: ConstructorParameters<typeof NivasaClient>[0]) => NivasaClient;
       loadCardHelpers: () => Promise<typeof import("../panels/lovelace/custom-card-helpers")>;
     };
   }
@@ -25,6 +27,7 @@ declare global {
 Object.assign(window, {
   NivasaLovelace: {
     mount: mountNivasaLovelace,
+    createClient: (options: ConstructorParameters<typeof NivasaClient>[0]) => new NivasaClient(options),
     loadCardHelpers: () => import("../panels/lovelace/custom-card-helpers"),
   },
   loadCardHelpers: () => import("../panels/lovelace/custom-card-helpers"),

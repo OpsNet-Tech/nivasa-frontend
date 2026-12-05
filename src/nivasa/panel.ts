@@ -51,6 +51,50 @@ export interface NivasaLovelaceMount {
   unmount: () => void;
 }
 
+const fetchHistoryStates = async (
+  client: NivasaClient,
+  entityIds: string[],
+  startTime: Date,
+  endTime: Date,
+  signal?: AbortSignal,
+  cursors?: Map<string, Set<string>>
+): Promise<Record<string, { s: string; a?: Record<string, unknown>; lc?: number; lu: number }[]>> => {
+  const histories = await Promise.all(entityIds.map((entityId) => {
+    const cursor = cursors?.get(entityId);
+    const latest = cursor?.size
+      ? Math.max(...[...cursor].map((key) => Number(key.split("|", 1)[0])))
+      : undefined;
+    const from = latest === undefined
+      ? startTime
+      : new Date(Math.max(startTime.getTime(), latest * 1000 - 1000));
+    return client.getHistory(entityId, { from, to: endTime, limit: 1000 }, signal);
+  }));
+  const result: Record<string, { s: string; a?: Record<string, unknown>; lc?: number; lu: number }[]> = {};
+  for (const history of histories.flat()) {
+    const seen = cursors?.get(history.entity_id) ?? new Set<string>();
+    const samples = history.samples.flatMap((sample) => {
+      const updated = Date.parse(sample.last_updated);
+      const changed = Date.parse(sample.last_changed);
+      if (!Number.isFinite(updated)) return [];
+      const key = String(updated / 1000) + "|" + sample.state;
+      if (seen.has(key)) return [];
+      seen.add(key);
+      return [{
+        s: sample.state,
+        a: sample.attributes,
+        ...(Number.isFinite(changed) && changed !== updated ? { lc: changed / 1000 } : {}),
+        lu: updated / 1000,
+      }];
+    });
+    if (samples.length) result[history.entity_id] = samples;
+    if (cursors) {
+      while (seen.size > 1200) seen.delete(seen.values().next().value as string);
+      cursors.set(history.entity_id, seen);
+    }
+  }
+  return result;
+};
+
 const unsupported = (api: string): never => {
   throw new Error(`Nivasa Lovelace does not expose Home Assistant Core API: ${api}`);
 };
@@ -59,11 +103,48 @@ const unsupported = (api: string): never => {
  * The native panel only needs a connection identity for the Nivasa provider
  * lookup. Core WebSocket operations are intentionally unavailable.
  */
-const createConnectionIdentity = (): Connection =>
+const createConnectionIdentity = (client: NivasaClient): Connection =>
   ({
     sendMessage: () => unsupported("sendMessage"),
     sendMessagePromise: () => Promise.reject(new Error("Home Assistant Core WebSocket is not available in Nivasa")),
     subscribeEvents: () => Promise.resolve(() => undefined),
+    subscribeMessage: async (
+      callback: (message: unknown) => void,
+      message: { type?: string; entity_ids?: string[]; start_time?: string }
+    ) => {
+      if (message.type !== "history/stream") {
+        return Promise.reject(new Error("Nivasa does not support WebSocket subscription: " + (message.type ?? "unknown")));
+      }
+      const entityIds = Array.isArray(message.entity_ids) ? message.entity_ids : [];
+      const startTime = message.start_time ? new Date(message.start_time) : new Date(Date.now() - 24 * 60 * 60 * 1000);
+      const cursors = new Map<string, Set<string>>();
+      let active = true;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      let controller: AbortController | undefined;
+      const poll = async () => {
+        if (!active) return;
+        controller = new AbortController();
+        try {
+          const endTime = new Date();
+          const states = await fetchHistoryStates(client, entityIds, startTime, endTime, controller.signal, cursors);
+          if (!active || controller.signal.aborted) return;
+          callback({ states, start_time: startTime.getTime() / 1000, end_time: endTime.getTime() / 1000 });
+        } finally {
+          controller = undefined;
+          if (active) timer = setTimeout(() => {
+            void poll().catch((error) => {
+              if (active) window.dispatchEvent(new CustomEvent("nivasa-lovelace-error", { detail: error }));
+            });
+          }, 5000);
+        }
+      };
+      await poll();
+      return async () => {
+        active = false;
+        if (timer !== undefined) clearTimeout(timer);
+        controller?.abort();
+      };
+    },
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
     close: () => undefined,
@@ -87,7 +168,7 @@ export async function mountNivasaLovelace(
   container: HTMLElement,
   options: NivasaLovelaceHostOptions
 ): Promise<NivasaLovelaceMount> {
-  const connection = createConnectionIdentity();
+  const connection = createConnectionIdentity(options.client);
   registerNivasaConnection(connection, options.client);
 
   const [initialStates, initialEntities, capabilities] = await Promise.all([
@@ -144,7 +225,17 @@ export async function mountNivasaLovelace(
     callApiRaw: async () => unsupported("callApiRaw"),
     fetchWithAuth: async () => unsupported("fetchWithAuth"),
     sendWS: () => unsupported("sendWS"),
-    callWS: async () => unsupported("callWS"),
+    callWS: async (message: { type?: string; entity_ids?: string[]; start_time?: string; end_time?: string }) => {
+      if (message.type === "history/history_during_period") {
+        const entityIds = Array.isArray(message.entity_ids) ? message.entity_ids : [];
+        const startTime = message.start_time ? new Date(message.start_time) : new Date(Date.now() - 24 * 60 * 60 * 1000);
+        const endTime = message.end_time ? new Date(message.end_time) : new Date();
+        return fetchHistoryStates(options.client, entityIds, startTime, endTime) as never;
+      }
+      if (message.type === "recorder/statistics_during_period") return {} as never;
+      if (message.type === "recorder/get_statistics_metadata") return [] as never;
+      return unsupported("callWS(" + (message.type ?? "unknown") + ")");
+    },
     hassUrl: (path = "") => path,
   } as HomeAssistant;
 

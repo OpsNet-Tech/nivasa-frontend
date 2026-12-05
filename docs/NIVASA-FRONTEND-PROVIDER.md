@@ -107,7 +107,6 @@ or browser-validated as a standalone tenant application. Do not describe the
 Lovelace integration as complete until the host lifecycle and acceptance tests
 above pass.
 
-
 ## Standalone tenant-shell bundle
 
 The fork now exposes a dedicated `nivasa-lovelace` entrypoint at

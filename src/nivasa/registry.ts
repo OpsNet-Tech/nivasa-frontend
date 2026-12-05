@@ -1,3 +1,4 @@
+import type { HassEntityState } from "home-assistant-js-websocket";
 import type { NivasaEntityRegistryEntry, NivasaEntityState } from "./client";
 
 export interface NivasaEntityDisplayEntry {
@@ -37,7 +38,7 @@ export interface NivasaDeviceDisplayEntry {
 }
 
 export interface NivasaRegistrySnapshot {
-  states: Record<string, NivasaEntityState>;
+  states: Record<string, NivasaEntityState & HassEntityState>;
   entities: Record<string, NivasaEntityDisplayEntry>;
   devices: Record<string, NivasaDeviceDisplayEntry>;
 }
@@ -57,7 +58,14 @@ export function buildNivasaRegistrySnapshot(
   const registryById = new Map(registry.map((entry) => [entry.entity_id, entry]));
 
   for (const state of states) {
-    stateMap[state.entity_id] = state;
+    stateMap[state.entity_id] = {
+      ...state,
+      context: {
+        id: `nivasa-${state.entity_id}-${state.last_updated}`,
+        parent_id: null,
+        user_id: null,
+      },
+    };
     const entry = registryById.get(state.entity_id);
     const deviceId = entry?.device_id ?? String(state.attributes.device_id ?? "");
     const deviceName = typeof state.attributes.device_name === "string"

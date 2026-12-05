@@ -11,12 +11,32 @@ import { NivasaClient } from "./client";
 import { registerNivasaConnection } from "./connection";
 import { buildNivasaRegistrySnapshot } from "./registry";
 
+export type NivasaLovelaceContext = Pick<
+  HomeAssistant,
+  | "language"
+  | "selectedLanguage"
+  | "locale"
+  | "localize"
+  | "translationMetadata"
+  | "loadBackendTranslation"
+  | "loadFragmentTranslation"
+  | "config"
+  | "auth"
+  | "themes"
+  | "selectedTheme"
+  | "dockedSidebar"
+  | "kioskMode"
+  | "enableShortcuts"
+  | "vibrate"
+  | "suspendWhenHidden"
+  | "panelUrl"
+> & Pick<Partial<HomeAssistant>, "user" | "userData" | "systemData">;
+
 export interface NivasaLovelaceHostOptions {
   /** Existing Nivasa-authenticated client, scoped to exactly one tenant/home. */
   client: NivasaClient;
-  /** Nivasa shell supplies locale, localize, config, theme and user context. */
-  hass: Omit<HomeAssistant, "connection" | "states" | "entities" | "devices" | "areas" | "floors"> &
-    Partial<Pick<HomeAssistant, "areas" | "floors">>;
+  /** Nivasa shell supplies the presentation context required by native cards. */
+  hass: NivasaLovelaceContext;
   /** Optional host-owned panel container. Defaults to the supplied element. */
   panel?: Partial<PanelInfo>;
   /** Poll interval for canonical entity state and registry refresh. */
@@ -81,8 +101,8 @@ export async function mountNivasaLovelace(
     states: initial.states,
     entities: initial.entities as HomeAssistant["entities"],
     devices: initial.devices as HomeAssistant["devices"],
-    areas: options.hass.areas ?? {},
-    floors: options.hass.floors ?? {},
+    areas: {},
+    floors: {},
     services: {},
     panels: {
       lovelace: {

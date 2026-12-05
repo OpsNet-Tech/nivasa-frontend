@@ -126,6 +126,13 @@ describe("NivasaClient", () => {
   it("rejects missing home scope and insecure URL schemes", () => {
     expect(() => new NivasaClient({
       baseUrl: "https://api.example.test",
+      tenantId: " ",
+      homeId: "home-123",
+      getAccessToken: () => "token",
+    })).toThrow("selected Nivasa tenant ID");
+
+    expect(() => new NivasaClient({
+      baseUrl: "https://api.example.test",
       tenantId: "tenant-123",
       homeId: " ",
       getAccessToken: () => "token",

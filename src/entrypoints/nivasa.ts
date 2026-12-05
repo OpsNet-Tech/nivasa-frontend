@@ -18,8 +18,12 @@ declare global {
         container: HTMLElement,
         options: NivasaLovelaceHostOptions
       ) => Promise<NivasaLovelaceMount>;
-      createClient: (options: ConstructorParameters<typeof NivasaClient>[0]) => NivasaClient;
-      loadCardHelpers: () => Promise<typeof import("../panels/lovelace/custom-card-helpers")>;
+      createClient: (
+        options: ConstructorParameters<typeof NivasaClient>[0]
+      ) => NivasaClient;
+      loadCardHelpers: () => Promise<
+        typeof import("../panels/lovelace/custom-card-helpers")
+      >;
     };
   }
 }
@@ -27,7 +31,9 @@ declare global {
 Object.assign(window, {
   NivasaLovelace: {
     mount: mountNivasaLovelace,
-    createClient: (options: ConstructorParameters<typeof NivasaClient>[0]) => new NivasaClient(options),
+    createClient: (
+      options: ConstructorParameters<typeof NivasaClient>[0]
+    ) => new NivasaClient(options),
     loadCardHelpers: () => import("../panels/lovelace/custom-card-helpers"),
   },
   loadCardHelpers: () => import("../panels/lovelace/custom-card-helpers"),

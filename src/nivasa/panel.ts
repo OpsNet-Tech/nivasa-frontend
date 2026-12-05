@@ -243,8 +243,12 @@ export async function mountNivasaLovelace(
           endTime
         ) as never;
       }
-      if (message.type === "recorder/statistics_during_period") return {} as never;
-      if (message.type === "recorder/get_statistics_metadata") return [] as never;
+      if (message.type === "recorder/statistics_during_period") {
+        return {} as never;
+      }
+      if (message.type === "recorder/get_statistics_metadata") {
+        return [] as never;
+      }
       return unsupported("callWS(" + (message.type ?? "unknown") + ")");
     },
     hassUrl: (path = "") => path,
@@ -335,8 +339,8 @@ export async function mountNivasaLovelace(
       // Keep the last known snapshot visible; host may surface this event.
       container.dispatchEvent(
         new CustomEvent("nivasa-lovelace-error", {
-        detail: error,
-        bubbles: true,
+          detail: error,
+          bubbles: true,
           composed: true,
         })
       );

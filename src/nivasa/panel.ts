@@ -138,7 +138,14 @@ const createConnectionIdentity = (client: NivasaClient): Connection =>
           }, 5000);
         }
       };
-      await poll();
+      try {
+        await poll();
+      } catch (error) {
+        active = false;
+        if (timer !== undefined) clearTimeout(timer);
+        controller?.abort();
+        throw error;
+      }
       return async () => {
         active = false;
         if (timer !== undefined) clearTimeout(timer);

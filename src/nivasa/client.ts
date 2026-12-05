@@ -183,15 +183,15 @@ export class NivasaClient {
   }
 
   getCapabilities(signal?: AbortSignal): Promise<NivasaCapabilities> {
-    return this.request<NivasaCapabilities>("/capabilities", {}, signal);
+    return this._request<NivasaCapabilities>("/capabilities", {}, signal);
   }
 
   getStates(signal?: AbortSignal): Promise<NivasaEntityState[]> {
-    return this.request<NivasaEntityState[]>("/states", {}, signal);
+    return this._request<NivasaEntityState[]>("/states", {}, signal);
   }
 
   getEntities(signal?: AbortSignal): Promise<NivasaEntityRegistryEntry[]> {
-    return this.request<NivasaEntityRegistryEntry[]>("/entities", {}, signal);
+    return this._request<NivasaEntityRegistryEntry[]>("/entities", {}, signal);
   }
 
   getHistory(
@@ -203,7 +203,7 @@ export class NivasaClient {
     if (options.from) query.set("from", options.from.toISOString());
     if (options.to) query.set("to", options.to.toISOString());
     if (options.limit !== undefined) query.set("limit", String(options.limit));
-    return this.request<NivasaHistoryResult[]>(`/history?${query.toString()}`, {}, signal);
+    return this._request<NivasaHistoryResult[]>(`/history?${query.toString()}`, {}, signal);
   }
 
   async saveConfig(config: NivasaDashboardConfig): Promise<NivasaDashboardConfig> {
@@ -215,7 +215,7 @@ export class NivasaClient {
     const expectedVersion =
       this.dashboardMetadata?.version ?? config._nivasa?.version;
     const saved = dashboardId
-      ? await this.request<NivasaDashboardConfig>("/config", {
+      ? await this._request<NivasaDashboardConfig>("/config", {
           method: "PUT",
           body: JSON.stringify({
             config,
@@ -223,7 +223,7 @@ export class NivasaClient {
             expectedVersion,
           }),
         })
-      : await this.request<NivasaDashboardConfig>("/config", {
+      : await this._request<NivasaDashboardConfig>("/config", {
           method: "POST",
           body: JSON.stringify({ config }),
         });

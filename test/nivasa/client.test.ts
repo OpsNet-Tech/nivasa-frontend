@@ -78,6 +78,44 @@ describe("NivasaClient", () => {
     expect(JSON.parse(String(fetchImpl.mock.calls[0][1]?.body))).toEqual({ config });
   });
 
+  it("keeps the created dashboard ID and version for later saves", async () => {
+    const initial: NivasaDashboardConfig = {
+      title: "Overview",
+      views: [],
+      _nivasa: { dashboard_id: null, version: 0 },
+    };
+    const savedV1: NivasaDashboardConfig = {
+      ...initial,
+      _nivasa: { dashboard_id: "f8c22bd1-5c4e-4d6d-9e9f-1b1a2a3b4c5d", version: 1 },
+    };
+    const savedV2: NivasaDashboardConfig = {
+      ...initial,
+      _nivasa: { dashboard_id: "f8c22bd1-5c4e-4d6d-9e9f-1b1a2a3b4c5d", version: 2 },
+    };
+    const fetchImpl = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(response(initial))
+      .mockResolvedValueOnce(response(savedV1))
+      .mockResolvedValueOnce(response(savedV2));
+    const client = new NivasaClient({
+      baseUrl: "https://api.example.test",
+      tenantId: "tenant-123",
+      homeId: "home-123",
+      getAccessToken: () => "token",
+      fetchImpl,
+    });
+
+    await client.getConfig();
+    await client.saveConfig(initial);
+    await client.saveConfig(initial);
+
+    expect(fetchImpl.mock.calls[1][1]?.method).toBe("POST");
+    expect(fetchImpl.mock.calls[2][1]?.method).toBe("PUT");
+    expect(JSON.parse(String(fetchImpl.mock.calls[2][1]?.body))).toMatchObject({
+      dashboardId: savedV1._nivasa?.dashboard_id,
+      expectedVersion: 1,
+    });
+  });
+
   it("uses optimistic version checks when updating a dashboard", async () => {
     const config: NivasaDashboardConfig = {
       title: "Overview",

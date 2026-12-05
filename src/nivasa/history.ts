@@ -14,7 +14,8 @@ export const fetchNivasaHistoryStates = async (
   signal?: AbortSignal,
   cursors?: Map<string, Set<string>>
 ): Promise<NivasaHistoryStates> => {
-  const histories = await Promise.all(entityIds.map((entityId) => {
+  const histories = await Promise.all(
+    entityIds.map((entityId) => {
     const cursor = cursors?.get(entityId);
     const latest = cursor?.size
       ? Math.max(...[...cursor].map((key) => Number(key.split("|", 1)[0])))
@@ -22,8 +23,13 @@ export const fetchNivasaHistoryStates = async (
     const from = latest === undefined
       ? startTime
       : new Date(Math.max(startTime.getTime(), latest * 1000 - 1000));
-    return client.getHistory(entityId, { from, to: endTime, limit: 1000 }, signal);
-  }));
+      return client.getHistory(
+        entityId,
+        { from, to: endTime, limit: 1000 },
+        signal
+      );
+    })
+  );
   const result: NivasaHistoryStates = {};
   for (const history of histories.flat()) {
     const seen = cursors?.get(history.entity_id) ?? new Set<string>();
@@ -43,7 +49,9 @@ export const fetchNivasaHistoryStates = async (
     });
     if (samples.length) result[history.entity_id] = samples;
     if (cursors) {
-      while (seen.size > 1200) seen.delete(seen.values().next().value as string);
+      while (seen.size > 1200) {
+        seen.delete(seen.values().next().value as string);
+      }
       cursors.set(history.entity_id, seen);
     }
   }

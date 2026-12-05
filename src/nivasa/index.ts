@@ -11,3 +11,6 @@ export type {
   NivasaHistorySample,
   NivasaStateSubscription,
 } from "./client";
+
+export { buildNivasaRegistrySnapshot } from "./registry";
+export type { NivasaRegistrySnapshot, NivasaEntityDisplayEntry, NivasaDeviceDisplayEntry } from "./registry";

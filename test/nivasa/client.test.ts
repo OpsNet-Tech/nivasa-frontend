@@ -140,8 +140,7 @@ describe("NivasaClient", () => {
     });
   });
 
-
-  it("aborts an in-flight config poll when the subscription is released", async () => {
+  it("aborts config polling when unsubscribed", async () => {
     let requestSignal: AbortSignal | undefined;
     const fetchImpl = vi.fn<typeof fetch>(
       (_input, init) =>

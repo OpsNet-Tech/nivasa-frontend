@@ -16,4 +16,4 @@ export { buildNivasaRegistrySnapshot } from "./registry";
 export type { NivasaRegistrySnapshot, NivasaEntityDisplayEntry, NivasaDeviceDisplayEntry } from "./registry";
 
 export { mountNivasaLovelace } from "./panel";
-export type { NivasaLovelaceHostOptions, NivasaLovelaceMount } from "./panel";
+export type { NivasaLovelaceContext, NivasaLovelaceHostOptions, NivasaLovelaceMount } from "./panel";

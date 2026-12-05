@@ -5,6 +5,8 @@ import "../resources/append-ha-style";
 import type { NivasaLovelaceHostOptions, NivasaLovelaceMount } from "../nivasa/panel";
 import { mountNivasaLovelace } from "../nivasa/panel";
 import { NivasaClient } from "../nivasa/client";
+import { computeLocalize } from "../common/translations/localize";
+import englishTranslations from "../translations/en.json";
 
 /**
  * Small browser bridge for the Nivasa tenant shell. The tenant application
@@ -28,9 +30,52 @@ declare global {
   }
 }
 
+const flattenTranslations = (
+  source: Record<string, unknown>,
+  prefix = "",
+  output: Record<string, string> = {}
+): Record<string, string> => {
+  Object.entries(source).forEach(([key, value]) => {
+    const path = prefix ? `${prefix}.${key}` : key;
+    if (typeof value === "string") {
+      output[path] = value;
+    } else if (value && typeof value === "object" && !Array.isArray(value)) {
+      flattenTranslations(value as Record<string, unknown>, path, output);
+    }
+  });
+  return output;
+};
+
+const englishResources = {
+  en: flattenTranslations(englishTranslations as Record<string, unknown>),
+};
+const englishLocalize = computeLocalize(
+  document.createElement("div"),
+  "en",
+  englishResources
+);
+
+const mountWithEnglishTranslations: typeof mountNivasaLovelace = async (
+  container,
+  options
+) => {
+  const localize = await englishLocalize;
+  return mountNivasaLovelace(container, {
+    ...options,
+    hass: {
+      ...options.hass,
+      language: "en",
+      selectedLanguage: "en",
+      localize,
+      loadBackendTranslation: async () => localize,
+      loadFragmentTranslation: async () => localize,
+    },
+  });
+};
+
 Object.assign(window, {
   NivasaLovelace: {
-    mount: mountNivasaLovelace,
+    mount: mountWithEnglishTranslations,
     createClient: (
       options: ConstructorParameters<typeof NivasaClient>[0]
     ) => new NivasaClient(options),

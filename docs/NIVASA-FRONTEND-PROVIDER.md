@@ -18,7 +18,7 @@ NivasaV2 compatibility routes:
 | Bounded history | `GET /v1/lovelace/history` | `history:view` |
 
 Every request supplies a bearer token from the host application's session
-provider and an `x-nivasa-home-id` selector. The API remains authoritative:
+provider and an `x-nivasa-tenant-id` and `x-nivasa-home-id` selector. The API remains authoritative:
 it resolves membership, tenant scope, permissions and database RLS. The home
 header is never treated as proof of access.
 

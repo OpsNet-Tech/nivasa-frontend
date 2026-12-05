@@ -102,6 +102,23 @@ export class NivasaClient {
   private readonly pollIntervalMs: number;
   private dashboardMetadata?: { dashboard_id: string | null; version: number };
 
+  private rememberDashboardMetadata(config: NivasaDashboardConfig): void {
+    const incoming = config._nivasa;
+    if (!incoming) return;
+    const current = this.dashboardMetadata;
+    if (
+      current &&
+      current.dashboard_id === incoming.dashboard_id &&
+      incoming.version < current.version
+    ) {
+      return;
+    }
+    this.dashboardMetadata = {
+      dashboard_id: incoming.dashboard_id,
+      version: incoming.version,
+    };
+  }
+
   constructor(private readonly options: NivasaClientOptions) {
     const parsed = new URL(options.baseUrl);
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
@@ -160,12 +177,7 @@ export class NivasaClient {
 
   async getConfig(signal?: AbortSignal): Promise<NivasaDashboardConfig> {
     const config = await this.request<NivasaDashboardConfig>("/config", {}, signal);
-    if (config._nivasa) {
-      this.dashboardMetadata = {
-        dashboard_id: config._nivasa.dashboard_id,
-        version: config._nivasa.version,
-      };
-    }
+    this.rememberDashboardMetadata(config);
     return config;
   }
 
@@ -214,12 +226,7 @@ export class NivasaClient {
           method: "POST",
           body: JSON.stringify({ config }),
         });
-    if (saved._nivasa) {
-      this.dashboardMetadata = {
-        dashboard_id: saved._nivasa.dashboard_id,
-        version: saved._nivasa.version,
-      };
-    }
+    this.rememberDashboardMetadata(saved);
     return saved;
   }
 

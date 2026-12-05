@@ -104,8 +104,8 @@ export async function mountNivasaLovelace(
     localize,
     locale,
     config,
-    initial.entities,
-    initial.devices,
+    initial.entities as HomeAssistant["entities"],
+    initial.devices as HomeAssistant["devices"],
     {},
     {}
   );
@@ -200,8 +200,8 @@ export async function mountNivasaLovelace(
         localize,
         locale,
         config,
-        snapshot.entities,
-        snapshot.devices,
+        snapshot.entities as HomeAssistant["entities"],
+        snapshot.devices as HomeAssistant["devices"],
         {},
         {}
       );

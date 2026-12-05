@@ -220,12 +220,28 @@ export async function mountNivasaLovelace(
     callApiRaw: async () => unsupported("callApiRaw"),
     fetchWithAuth: async () => unsupported("fetchWithAuth"),
     sendWS: () => unsupported("sendWS"),
-    callWS: async (message: { type?: string; entity_ids?: string[]; start_time?: string; end_time?: string }) => {
+    callWS: async (message: {
+      type?: string;
+      entity_ids?: string[];
+      start_time?: string;
+      end_time?: string;
+    }) => {
       if (message.type === "history/history_during_period") {
-        const entityIds = Array.isArray(message.entity_ids) ? message.entity_ids : [];
-        const startTime = message.start_time ? new Date(message.start_time) : new Date(Date.now() - 24 * 60 * 60 * 1000);
-        const endTime = message.end_time ? new Date(message.end_time) : new Date();
-        return fetchNivasaHistoryStates(options.client, entityIds, startTime, endTime) as never;
+        const entityIds = Array.isArray(message.entity_ids)
+          ? message.entity_ids
+          : [];
+        const startTime = message.start_time
+          ? new Date(message.start_time)
+          : new Date(Date.now() - 24 * 60 * 60 * 1000);
+        const endTime = message.end_time
+          ? new Date(message.end_time)
+          : new Date();
+        return fetchNivasaHistoryStates(
+          options.client,
+          entityIds,
+          startTime,
+          endTime
+        ) as never;
       }
       if (message.type === "recorder/statistics_during_period") return {} as never;
       if (message.type === "recorder/get_statistics_metadata") return [] as never;
@@ -310,13 +326,20 @@ export async function mountNivasaLovelace(
     try {
       await refresh();
     } catch (error) {
-      if (!active || (error instanceof DOMException && error.name === "AbortError")) return;
+      if (
+        !active ||
+        (error instanceof DOMException && error.name === "AbortError")
+      ) {
+        return;
+      }
       // Keep the last known snapshot visible; host may surface this event.
-      container.dispatchEvent(new CustomEvent("nivasa-lovelace-error", {
+      container.dispatchEvent(
+        new CustomEvent("nivasa-lovelace-error", {
         detail: error,
         bubbles: true,
-        composed: true,
-      }));
+          composed: true,
+        })
+      );
     } finally {
       inFlight = false;
       if (active) timer = setTimeout(poll, interval);
@@ -333,7 +356,9 @@ export async function mountNivasaLovelace(
       if (timer !== undefined) clearTimeout(timer);
       controller?.abort();
       resizeObserver?.disconnect();
-      if (!resizeObserver) window.removeEventListener("resize", updateNarrow);
+      if (!resizeObserver) {
+        window.removeEventListener("resize", updateNarrow);
+      }
       panel.removeEventListener("view-navigate", onViewNavigate);
       panel.remove();
     },

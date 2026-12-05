@@ -276,7 +276,10 @@ class HUIRoot extends KeyboardShortcutMixin(LitElement) {
         icon: mdiPlus,
         key: "ui.panel.lovelace.menu.add",
         visible:
-          !this._editMode && this.hass.user?.is_admin && !this.hass.kioskMode,
+          !this.embedded &&
+          !this._editMode &&
+          this.hass.user?.is_admin &&
+          !this.hass.kioskMode,
         overflow: this.narrow,
         subItems: [
           {

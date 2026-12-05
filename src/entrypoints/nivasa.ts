@@ -8,6 +8,7 @@ import type {
 } from "../nivasa/panel";
 import { mountNivasaLovelace } from "../nivasa/panel";
 import { NivasaClient } from "../nivasa/client";
+import type * as LovelaceCardHelpers from "../panels/lovelace/custom-card-helpers";
 import { computeLocalize } from "../common/translations/localize";
 import englishTranslations from "../translations/en.json";
 
@@ -27,7 +28,7 @@ declare global {
         options: ConstructorParameters<typeof NivasaClient>[0]
       ) => NivasaClient;
       loadCardHelpers: () => Promise<
-        typeof import("../panels/lovelace/custom-card-helpers")
+        typeof LovelaceCardHelpers
       >;
     };
   }

@@ -60,10 +60,11 @@ export const subscribeLovelaceUpdates = (
   const nivasa = getNivasaClient(conn);
   if (nivasa) {
     let first = true;
-    return Promise.resolve(nivasa.subscribeConfig(() => {
+    const subscription = nivasa.subscribeConfig(() => {
       if (first) { first = false; return; }
       onChange();
-    }));
+    });
+    return Promise.resolve(() => subscription.unsubscribe());
   }
   return conn.subscribeEvents<LovelaceUpdatedEvent>((ev) => {
     if (ev.data.url_path === urlPath) onChange();

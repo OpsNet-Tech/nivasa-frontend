@@ -10,8 +10,8 @@ import { computeFormatFunctions } from "../common/translations/entity-state";
 import type { CurrentUser, HomeAssistant, PanelInfo, Route } from "../types";
 import type { NivasaClient } from "./client";
 import { registerNivasaConnection } from "./connection";
-import { buildNivasaRegistrySnapshot } from "./registry";
 import { fetchNivasaHistoryStates } from "./history";
+import { buildNivasaRegistrySnapshot } from "./registry";
 
 export type NivasaLovelaceContext = Pick<
   HomeAssistant,
@@ -63,17 +63,27 @@ const unsupported = (api: string): never => {
 const createConnectionIdentity = (client: NivasaClient): Connection =>
   ({
     sendMessage: () => unsupported("sendMessage"),
-    sendMessagePromise: () => Promise.reject(new Error("Home Assistant Core WebSocket is not available in Nivasa")),
+    sendMessagePromise: () =>
+      Promise.reject(
+        new Error("Home Assistant Core WebSocket is not available in Nivasa")
+      ),
     subscribeEvents: () => Promise.resolve(() => undefined),
     subscribeMessage: async (
       callback: (message: unknown) => void,
       message: { type?: string; entity_ids?: string[]; start_time?: string }
     ) => {
       if (message.type !== "history/stream") {
-        return Promise.reject(new Error("Nivasa does not support WebSocket subscription: " + (message.type ?? "unknown")));
+        return Promise.reject(
+          new Error(
+            "Nivasa does not support WebSocket subscription: " +
+              (message.type ?? "unknown")
+          )
+        );
       }
       const entityIds = Array.isArray(message.entity_ids) ? message.entity_ids : [];
-      const startTime = message.start_time ? new Date(message.start_time) : new Date(Date.now() - 24 * 60 * 60 * 1000);
+      const startTime = message.start_time
+        ? new Date(message.start_time)
+        : new Date(Date.now() - 24 * 60 * 60 * 1000);
       const cursors = new Map<string, Set<string>>();
       let active = true;
       let timer: ReturnType<typeof setTimeout> | undefined;
@@ -83,14 +93,29 @@ const createConnectionIdentity = (client: NivasaClient): Connection =>
         controller = new AbortController();
         try {
           const endTime = new Date();
-          const states = await fetchNivasaHistoryStates(client, entityIds, startTime, endTime, controller.signal, cursors);
+          const states = await fetchNivasaHistoryStates(
+            client,
+            entityIds,
+            startTime,
+            endTime,
+            controller.signal,
+            cursors
+          );
           if (!active || controller.signal.aborted) return;
-          callback({ states, start_time: startTime.getTime() / 1000, end_time: endTime.getTime() / 1000 });
+          callback({
+            states,
+            start_time: startTime.getTime() / 1000,
+            end_time: endTime.getTime() / 1000,
+          });
         } finally {
           controller = undefined;
           if (active) timer = setTimeout(() => {
             void poll().catch((error) => {
-              if (active) window.dispatchEvent(new CustomEvent("nivasa-lovelace-error", { detail: error }));
+              if (active) {
+                window.dispatchEvent(
+                  new CustomEvent("nivasa-lovelace-error", { detail: error })
+                );
+              }
             });
           }, 5000);
         }

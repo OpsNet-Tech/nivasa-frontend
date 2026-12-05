@@ -75,7 +75,9 @@ const defaultPanel: PanelInfo = {
   config: { mode: "storage" },
   icon: "mdi:view-dashboard",
   title: "Dashboard",
-  // A non-Core dashboard path makes the upstream panel release its update\n  // subscription when the Nivasa host unmounts or switches home/tenant.\n  url_path: "nivasa",
+  // A non-Core dashboard path makes the upstream panel release its update
+  // subscription when the Nivasa host unmounts or switches home/tenant.
+  url_path: "nivasa",
   default_visible: true,
   show_in_sidebar: false,
 };

@@ -3,7 +3,7 @@ import type { NivasaClient } from "../../src/nivasa/client";
 import { fetchNivasaHistoryStates } from "../../src/nivasa/history";
 
 describe("Nivasa history adapter", () => {
-  it("converts REST samples to native history stream states and deduplicates polls", async () => {
+  it("converts and deduplicates native history stream states", async () => {
     const entityId = "sensor.living_room_temperature";
     const start = new Date("2026-12-05T08:00:00.000Z");
     const end = new Date("2026-12-05T09:00:00.000Z");
@@ -81,7 +81,7 @@ describe("Nivasa history adapter", () => {
     expect(getHistory).toHaveBeenCalledTimes(2);
   });
 
-  it("passes cancellation through to the scoped history request", async () => {
+  it("passes abort signals through to history requests", async () => {
     const entityId = "sensor.living_room_temperature";
     const start = new Date("2026-12-05T08:00:00.000Z");
     const end = new Date("2026-12-05T09:00:00.000Z");

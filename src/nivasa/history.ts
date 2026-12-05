@@ -16,13 +16,14 @@ export const fetchNivasaHistoryStates = async (
 ): Promise<NivasaHistoryStates> => {
   const histories = await Promise.all(
     entityIds.map((entityId) => {
-    const cursor = cursors?.get(entityId);
-    const latest = cursor?.size
-      ? Math.max(...[...cursor].map((key) => Number(key.split("|", 1)[0])))
-      : undefined;
-    const from = latest === undefined
-      ? startTime
-      : new Date(Math.max(startTime.getTime(), latest * 1000 - 1000));
+      const cursor = cursors?.get(entityId);
+      const latest = cursor?.size
+        ? Math.max(...[...cursor].map((key) => Number(key.split("|", 1)[0])))
+        : undefined;
+      const from =
+        latest === undefined
+          ? startTime
+          : new Date(Math.max(startTime.getTime(), latest * 1000 - 1000));
       return client.getHistory(
         entityId,
         { from, to: endTime, limit: 1000 },
@@ -40,12 +41,16 @@ export const fetchNivasaHistoryStates = async (
       const key = String(updated / 1000) + "|" + sample.state;
       if (seen.has(key)) return [];
       seen.add(key);
-      return [{
-        s: sample.state,
-        a: sample.attributes,
-        ...(Number.isFinite(changed) && changed !== updated ? { lc: changed / 1000 } : {}),
-        lu: updated / 1000,
-      }];
+      return [
+        {
+          s: sample.state,
+          a: sample.attributes,
+          ...(Number.isFinite(changed) && changed !== updated
+            ? { lc: changed / 1000 }
+            : {}),
+          lu: updated / 1000,
+        },
+      ];
     });
     if (samples.length) result[history.entity_id] = samples;
     if (cursors) {

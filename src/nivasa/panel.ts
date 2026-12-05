@@ -62,7 +62,7 @@ const createConnectionIdentity = (): Connection =>
   ({
     sendMessage: () => unsupported("sendMessage"),
     sendMessagePromise: () => Promise.reject(new Error("Home Assistant Core WebSocket is not available in Nivasa")),
-    subscribeEvents: () => () => undefined,
+    subscribeEvents: () => Promise.resolve(() => undefined),
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
     close: () => undefined,
@@ -137,6 +137,16 @@ export async function mountNivasaLovelace(
   let timer: ReturnType<typeof setTimeout> | undefined;
   let controller: AbortController | undefined;
   let inFlight = false;
+  let resizeObserver: ResizeObserver | undefined;
+  const updateNarrow = () => {
+    panel.narrow = container.clientWidth < 600;
+  };
+  if (typeof ResizeObserver !== "undefined") {
+    resizeObserver = new ResizeObserver(updateNarrow);
+    resizeObserver.observe(container);
+  } else {
+    window.addEventListener("resize", updateNarrow);
+  }
   const interval = Math.max(1000, Math.min(options.pollIntervalMs ?? 5000, 60000));
 
   const refresh = async () => {
@@ -189,6 +199,8 @@ export async function mountNivasaLovelace(
       active = false;
       if (timer !== undefined) clearTimeout(timer);
       controller?.abort();
+      resizeObserver?.disconnect();
+      if (!resizeObserver) window.removeEventListener("resize", updateNarrow);
       panel.remove();
     },
   };

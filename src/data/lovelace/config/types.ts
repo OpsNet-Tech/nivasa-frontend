@@ -1,4 +1,5 @@
 import type { Connection } from "home-assistant-js-websocket";
+import { getNivasaClient } from "../../../nivasa/connection";
 import type { HomeAssistant } from "../../../types";
 import type { LovelaceResource } from "../resource";
 import type { LovelaceStrategyConfig } from "./strategy";
@@ -35,23 +36,24 @@ export const fetchConfig = (
   conn: Connection,
   urlPath: string | null,
   force: boolean
-): Promise<LovelaceRawConfig> =>
-  conn.sendMessagePromise({
-    type: "lovelace/config",
-    url_path: urlPath,
-    force,
-  });
+): Promise<LovelaceRawConfig> => {
+  const nivasa = getNivasaClient(conn);
+  if (nivasa) return nivasa.getConfig() as Promise<LovelaceRawConfig>;
+  return conn.sendMessagePromise({ type: "lovelace/config", url_path: urlPath, force });
+};
 
-export const saveConfig = (
+export const saveConfig = async (
   hass: HomeAssistant,
   urlPath: string | null,
   config: LovelaceRawConfig
-): Promise<void> =>
-  hass.callWS({
-    type: "lovelace/config/save",
-    url_path: urlPath,
-    config,
-  });
+): Promise<void> => {
+  const nivasa = getNivasaClient(hass.connection);
+  if (nivasa) {
+    await nivasa.saveConfig(config as import("../../../nivasa/client").NivasaDashboardConfig);
+    return;
+  }
+  await hass.callWS({ type: "lovelace/config/save", url_path: urlPath, config });
+};
 
 export const deleteConfig = (
   hass: HomeAssistant,

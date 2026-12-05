@@ -6,7 +6,7 @@
  * Unsupported Core APIs fail closed instead of silently pretending to work.
  */
 import type { Connection } from "home-assistant-js-websocket";
-import type { HomeAssistant, PanelInfo, Route } from "../types";
+import type { CurrentUser, HomeAssistant, PanelInfo, Route } from "../types";
 import { NivasaClient } from "./client";
 import { registerNivasaConnection } from "./connection";
 import { buildNivasaRegistrySnapshot } from "./registry";
@@ -89,15 +89,27 @@ export async function mountNivasaLovelace(
   const connection = createConnectionIdentity();
   registerNivasaConnection(connection, options.client);
 
-  const [initialStates, initialEntities] = await Promise.all([
+  const [initialStates, initialEntities, capabilities] = await Promise.all([
     options.client.getStates(),
     options.client.getEntities(),
+    options.client.getCapabilities(),
   ]);
   const initial = buildNivasaRegistrySnapshot(initialStates, initialEntities);
+  const currentUser = options.hass.user as CurrentUser | undefined;
 
   const hass = {
     ...options.hass,
     connection,
+    user: {
+      id: currentUser?.id ?? "nivasa",
+      name: currentUser?.name ?? "Nivasa user",
+      is_owner: currentUser?.is_owner ?? false,
+      // Home Assistant uses this flag to expose the native dashboard editor.
+      // Nivasa computes it from the active home membership on the server.
+      is_admin: capabilities.dashboard.edit,
+      credentials: currentUser?.credentials ?? [],
+      mfa_modules: currentUser?.mfa_modules ?? [],
+    },
     connected: true,
     debugConnection: false,
     states: initial.states,

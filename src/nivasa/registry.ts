@@ -58,10 +58,16 @@ export function buildNivasaRegistrySnapshot(
   const registryById = new Map(registry.map((entry) => [entry.entity_id, entry]));
 
   for (const state of states) {
+    const lastChanged =
+      state.last_changed ?? state.last_updated ?? "1970-01-01T00:00:00.000Z";
+    const lastUpdated =
+      state.last_updated ?? state.last_changed ?? "1970-01-01T00:00:00.000Z";
     stateMap[state.entity_id] = {
       ...state,
+      last_changed: lastChanged,
+      last_updated: lastUpdated,
       context: {
-        id: `nivasa-${state.entity_id}-${state.last_updated}`,
+        id: `nivasa-${state.entity_id}-${lastUpdated}`,
         parent_id: null,
         user_id: null,
       },

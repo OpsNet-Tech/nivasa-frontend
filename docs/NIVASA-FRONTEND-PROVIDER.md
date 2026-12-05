@@ -99,3 +99,38 @@ on the `nivasa/nivasa-adapter` feature branch. They have not yet been built
 or browser-validated as a standalone tenant application. Do not describe the
 Lovelace integration as complete until the host lifecycle and acceptance tests
 above pass.
+
+
+## Standalone tenant-shell bundle
+
+The fork now exposes a dedicated `nivasa-lovelace` entrypoint at
+`src/entrypoints/nivasa.ts`. It does not start the Home Assistant Core
+application shell or its authentication flow. The modern production build emits
+a stable `nivasa-lovelace.js` entry file; asynchronous dependencies remain
+content-hashed and resolve beneath the same `/frontend_latest/` public path.
+
+The Nivasa tenant host loads that entrypoint after its own authentication and
+calls:
+
+```ts
+const client = window.NivasaLovelace.createClient({
+  baseUrl: apiBaseUrl,
+  tenantId,
+  homeId,
+  getAccessToken: () => currentAccessToken,
+});
+const mount = await window.NivasaLovelace.mount(container, {
+  client,
+  hass: presentationContext,
+});
+```
+
+The host must unmount before changing tenant, home, or session. The access
+token stays in the host's memory and is read on each API request. The host must
+serve the complete `frontend_latest` output directory, not just the stable
+entry file, because the Lovelace renderer loads lazy card/editor chunks.
+
+This entrypoint is an integration seam, not evidence of a completed tenant
+application integration. Locale/theme/presentation context, bundle delivery,
+and browser acceptance remain host responsibilities and must be validated
+before the dashboard is considered complete.

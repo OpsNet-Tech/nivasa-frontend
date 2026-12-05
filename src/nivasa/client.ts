@@ -108,8 +108,9 @@ export class NivasaClient {
     const current = this.dashboardMetadata;
     if (
       current &&
-      current.dashboard_id === incoming.dashboard_id &&
-      incoming.version < current.version
+      ((current.dashboard_id && !incoming.dashboard_id) ||
+        (current.dashboard_id === incoming.dashboard_id &&
+          incoming.version < current.version))
     ) {
       return;
     }

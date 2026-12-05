@@ -82,6 +82,33 @@ describe("NivasaClient", () => {
     });
   });
 
+
+  it("aborts an in-flight config poll when the subscription is released", async () => {
+    let requestSignal: AbortSignal | undefined;
+    const fetchImpl = vi.fn<typeof fetch>((_input, init) => new Promise<Response>((_resolve, reject) => {
+      requestSignal = init?.signal as AbortSignal;
+      requestSignal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+    }));
+    const client = new NivasaClient({
+      baseUrl: "https://api.example.test",
+      tenantId: "tenant-123",
+      homeId: "home-123",
+      getAccessToken: () => "token",
+      fetchImpl,
+    });
+
+    const subscription = client.subscribeConfig(() => {
+      throw new Error("An unmounted dashboard must not receive config updates");
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(requestSignal).toBeDefined();
+
+    subscription.unsubscribe();
+
+    expect(requestSignal?.aborted).toBe(true);
+  });
+
   it("encodes history query parameters", async () => {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response([]));
     const client = new NivasaClient({

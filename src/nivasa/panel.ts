@@ -8,7 +8,7 @@
 import type { Connection } from "home-assistant-js-websocket";
 import { computeFormatFunctions } from "../common/translations/entity-state";
 import type { CurrentUser, HomeAssistant, PanelInfo, Route } from "../types";
-import { NivasaClient } from "./client";
+import type { NivasaClient } from "./client";
 import { registerNivasaConnection } from "./connection";
 import { buildNivasaRegistrySnapshot } from "./registry";
 

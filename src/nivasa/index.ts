@@ -3,6 +3,7 @@ export {
   NivasaClient,
 } from "./client";
 export type {
+  NivasaCapabilities,
   NivasaClientOptions,
   NivasaDashboardConfig,
   NivasaEntityRegistryEntry,

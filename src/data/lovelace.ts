@@ -6,6 +6,7 @@ import type { HuiCard } from "../panels/lovelace/cards/hui-card";
 import type { HuiSection } from "../panels/lovelace/sections/hui-section";
 import type { Lovelace } from "../panels/lovelace/types";
 import type { HomeAssistant } from "../types";
+import { getNivasaClient } from "../nivasa/connection";
 import type { LovelaceSectionConfig } from "./lovelace/config/section";
 import type { LegacyLovelaceConfig } from "./lovelace/config/types";
 import { fetchConfig } from "./lovelace/config/types";
@@ -55,12 +56,20 @@ export const subscribeLovelaceUpdates = (
   conn: Connection,
   urlPath: string | null,
   onChange: () => void
-) =>
-  conn.subscribeEvents<LovelaceUpdatedEvent>((ev) => {
-    if (ev.data.url_path === urlPath) {
+) => {
+  const nivasa = getNivasaClient(conn);
+  if (nivasa) {
+    let first = true;
+    const subscription = nivasa.subscribeConfig(() => {
+      if (first) { first = false; return; }
       onChange();
-    }
+    });
+    return Promise.resolve(() => subscription.unsubscribe());
+  }
+  return conn.subscribeEvents<LovelaceUpdatedEvent>((ev) => {
+    if (ev.data.url_path === urlPath) onChange();
   }, "lovelace_updated");
+};
 
 export const getLovelaceCollection = (
   conn: Connection,

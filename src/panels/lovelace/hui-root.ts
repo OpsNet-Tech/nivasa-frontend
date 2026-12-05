@@ -241,7 +241,7 @@ class HUIRoot extends KeyboardShortcutMixin(LitElement) {
         icon: mdiFormatListBulletedTriangle,
         key: "ui.panel.lovelace.unused_entities.title",
         overflowAction: this._handleUnusedEntities,
-        visible: this._editMode && !__DEMO__,
+        visible: this._editMode && !this.embedded && !__DEMO__,
         overflow: true,
       },
       {
@@ -262,7 +262,7 @@ class HUIRoot extends KeyboardShortcutMixin(LitElement) {
         icon: mdiFileMultiple,
         key: "ui.panel.lovelace.editor.menu.manage_resources",
         overflowAction: this._handleManageResources,
-        visible: this._editMode,
+        visible: this._editMode && !this.embedded,
         overflow: true,
       },
       {
@@ -276,7 +276,10 @@ class HUIRoot extends KeyboardShortcutMixin(LitElement) {
         icon: mdiPlus,
         key: "ui.panel.lovelace.menu.add",
         visible:
-          !this._editMode && this.hass.user?.is_admin && !this.hass.kioskMode,
+          !this.embedded &&
+          !this._editMode &&
+          this.hass.user?.is_admin &&
+          !this.hass.kioskMode,
         overflow: this.narrow,
         subItems: [
           {

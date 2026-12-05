@@ -100,6 +100,7 @@ export class NivasaClient {
   private readonly baseUrl: string;
   private readonly fetchImpl: typeof fetch;
   private readonly pollIntervalMs: number;
+  private dashboardMetadata?: { dashboard_id: string | null; version: number };
 
   constructor(private readonly options: NivasaClientOptions) {
     const parsed = new URL(options.baseUrl);
@@ -157,8 +158,15 @@ export class NivasaClient {
     return (await response.json()) as T;
   }
 
-  getConfig(signal?: AbortSignal): Promise<NivasaDashboardConfig> {
-    return this.request<NivasaDashboardConfig>("/config", {}, signal);
+  async getConfig(signal?: AbortSignal): Promise<NivasaDashboardConfig> {
+    const config = await this.request<NivasaDashboardConfig>("/config", {}, signal);
+    if (config._nivasa) {
+      this.dashboardMetadata = {
+        dashboard_id: config._nivasa.dashboard_id,
+        version: config._nivasa.version,
+      };
+    }
+    return config;
   }
 
   getCapabilities(signal?: AbortSignal): Promise<NivasaCapabilities> {
@@ -186,21 +194,33 @@ export class NivasaClient {
   }
 
   async saveConfig(config: NivasaDashboardConfig): Promise<NivasaDashboardConfig> {
-    const metadata = config._nivasa;
-    if (metadata?.dashboard_id) {
-      return this.request<NivasaDashboardConfig>("/config", {
-        method: "PUT",
-        body: JSON.stringify({
-          config,
-          dashboardId: metadata.dashboard_id,
-          expectedVersion: metadata.version,
-        }),
-      });
+    // Lovelace keeps its immutable rawConfig after save. Keep the authoritative
+    // dashboard ID/version in the client so repeated saves do not POST twice
+    // or reuse a stale optimistic version from that original config object.
+    const dashboardId =
+      this.dashboardMetadata?.dashboard_id ?? config._nivasa?.dashboard_id;
+    const expectedVersion =
+      this.dashboardMetadata?.version ?? config._nivasa?.version;
+    const saved = dashboardId
+      ? await this.request<NivasaDashboardConfig>("/config", {
+          method: "PUT",
+          body: JSON.stringify({
+            config,
+            dashboardId,
+            expectedVersion,
+          }),
+        })
+      : await this.request<NivasaDashboardConfig>("/config", {
+          method: "POST",
+          body: JSON.stringify({ config }),
+        });
+    if (saved._nivasa) {
+      this.dashboardMetadata = {
+        dashboard_id: saved._nivasa.dashboard_id,
+        version: saved._nivasa.version,
+      };
     }
-    return this.request<NivasaDashboardConfig>("/config", {
-      method: "POST",
-      body: JSON.stringify({ config }),
-    });
+    return saved;
   }
 
   /** Poll dashboard config and notify only when the persisted version changes. */

@@ -80,7 +80,9 @@ const createConnectionIdentity = (client: NivasaClient): Connection =>
           )
         );
       }
-      const entityIds = Array.isArray(message.entity_ids) ? message.entity_ids : [];
+      const entityIds = Array.isArray(message.entity_ids)
+        ? message.entity_ids
+        : [];
       const startTime = message.start_time
         ? new Date(message.start_time)
         : new Date(Date.now() - 24 * 60 * 60 * 1000);
@@ -109,15 +111,19 @@ const createConnectionIdentity = (client: NivasaClient): Connection =>
           });
         } finally {
           controller = undefined;
-          if (active) timer = setTimeout(() => {
-            void poll().catch((error) => {
-              if (active) {
-                window.dispatchEvent(
-                  new CustomEvent("nivasa-lovelace-error", { detail: error })
-                );
-              }
-            });
-          }, 5000);
+          if (active) {
+            timer = setTimeout(() => {
+              void poll().catch((error) => {
+                if (active) {
+                  window.dispatchEvent(
+                    new CustomEvent("nivasa-lovelace-error", {
+                      detail: error,
+                    })
+                  );
+                }
+              });
+            }, 5000);
+          }
         }
       };
       try {

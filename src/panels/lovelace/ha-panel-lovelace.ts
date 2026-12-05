@@ -65,6 +65,9 @@ export class LovelacePanel extends LitElement {
 
   @property({ type: Boolean }) public narrow = false;
 
+  /** Render inside a host-owned route without taking over browser history. */
+  @property({ type: Boolean }) public embedded = false;
+
   @property({ attribute: false }) public route?: Route;
 
   @state() private _panelState: "loading" | "loaded" | "error" | "yaml-editor" =
@@ -129,6 +132,7 @@ export class LovelacePanel extends LitElement {
           .lovelace=${this.lovelace}
           .route=${this.route}
           .narrow=${this.narrow}
+          .embedded=${this.embedded}
           @config-refresh=${this._forceFetchConfig}
         ></hui-root>
       `;

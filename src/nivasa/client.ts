@@ -178,6 +178,36 @@ export class NivasaClient {
     });
   }
 
+  /** Poll dashboard config and notify only when the persisted version changes. */
+  subscribeConfig(
+    listener: (config: NivasaDashboardConfig) => void,
+    onError?: (error: unknown) => void
+  ): NivasaStateSubscription {
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let inFlight = false;
+    let previous = "";
+    const poll = async () => {
+      if (!active || inFlight) return;
+      inFlight = true;
+      try {
+        const config = await this.getConfig();
+        const fingerprint = JSON.stringify(config);
+        if (fingerprint !== previous) {
+          previous = fingerprint;
+          listener(config);
+        }
+      } catch (error) {
+        if (active) onError?.(error);
+      } finally {
+        inFlight = false;
+        if (active) timer = setTimeout(poll, this.pollIntervalMs);
+      }
+    };
+    void poll();
+    return { unsubscribe: () => { active = false; if (timer !== undefined) clearTimeout(timer); } };
+  }
+
   /**
    * Poll home-scoped states and publish only changed snapshots. Polling is
    * intentionally bounded and serialized so slow requests never overlap.

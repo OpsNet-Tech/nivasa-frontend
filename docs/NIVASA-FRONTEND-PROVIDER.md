@@ -25,49 +25,77 @@ header is never treated as proof of access.
 State subscriptions currently use serialized, bounded REST polling. This is
 an intentional first transport slice, not a claim of HA WebSocket parity.
 
-## Host integration contract
+## Native Lovelace panel host
 
-The host application constructs one `NivasaClient` after authenticating the
-user and selecting a home:
+`src/nivasa/panel.ts` adds `mountNivasaLovelace(container, options)`.
+It imports and mounts the upstream `ha-panel-lovelace` custom element, which
+renders the native `hui-root` dashboard and its native card/editor tree. It
+does not recreate Lovelace using Nivasa-specific cards.
+
+The host passes the Nivasa-scoped client and a shell-provided Home Assistant
+presentation context (locale, translations, config and theme). The adapter
+provides a connection identity used only to resolve the Nivasa client from
+Lovelace's native config helpers. Core WebSocket methods and service/API calls
+fail closed; they are not simulated. Entity state and registry snapshots are
+refreshed through the Nivasa REST endpoints, and dashboard reads/writes use
+the Nivasa config routes with optimistic version checks.
+
+Example integration shape:
 
 ```ts
 const client = new NivasaClient({
-  baseUrl: import.meta.env.VITE_NIVASA_API_URL,
+  baseUrl: apiBaseUrl,
+  tenantId: selectedTenant.id,
   homeId: selectedHome.id,
   getAccessToken: () => session.accessToken,
 });
+
+const mounted = await mountNivasaLovelace(dashboardContainer, {
+  client,
+  // Supply the locale, localize function, config, theme and user data
+  // already owned by the Nivasa tenant shell.
+  hass: tenantShellLovelaceContext,
+});
+
+/// On home/tenant switch or logout:
+mounted.unmount();
 ```
 
-Do not read tokens from arbitrary query parameters, embed credentials in the
-frontend build, or store bearer tokens in dashboard configuration.
+The host must construct a fresh client and mount for each selected home.
+Never put bearer tokens in URLs, dashboard configuration, or persistent
+browser storage. The Nivasa API remains the authority for membership,
+tenant scope, permissions and RLS.
 
 ## Remaining integration work
 
-The REST client alone does not boot the Home Assistant application. The
-upstream frontend expects a Home Assistant connection, initial config,
-registries, translations, user context and WebSocket subscriptions. The next
-adapter layer must provide the supported Lovelace runtime surface without
-pretending Nivasa implements every Home Assistant Core API.
+The native panel mount is an integration milestone, not yet a complete
+standalone Nivasa frontend application. The host still needs to provide and
+validate the complete presentation context, including locale translations,
+user/config/theme data and lifecycle handling for login, token refresh,
+tenant/home changes and logout.
 
 Required next steps:
 
-1. Define a Nivasa-backed HomeAssistant facade and connection lifecycle.
-2. Supply initial state, entity/device registry and supported service metadata.
-3. Route Lovelace dashboard load/save/update events through this provider.
-4. Wire Nivasa login and selected-home lifecycle from the host shell.
-5. Add live state updates through a server-authorized stream; keep polling as
-   a documented fallback until then.
+1. Integrate the mount into the Nivasa tenant shell using its in-memory
+   access-token provider and selected tenant/home context.
+2. Supply and validate the complete locale, translation, config, theme and
+   user context expected by native Lovelace components.
+3. Add browser-level tests for first load, empty dashboard, card picker,
+   card configuration, save, reload, undo/redo and tenant/home switching.
+4. Test native cards against actual Nivasa entity shapes; unsupported cards
+   and Home Assistant-only actions must fail clearly, not silently.
+5. Add live state updates through a server-authorized stream; keep bounded
+   polling as a documented fallback until then.
 6. Keep unsupported HA-only panels and service actions unavailable.
-7. Add browser-level tests for login, home switching, card editing, save,
-   reload, and cross-home isolation.
 
 The current environmental sensor profile is telemetry-only. This provider
 must not expose switch/light/fan/cover commands until the corresponding
 Nivasa capability command contract and firmware acknowledgement path exist.
 
+## Status
 
-## Lovelace integration progress
-
-The frontend's native Lovelace config helpers now use the Nivasa provider for dashboard load/save, skip HA resource API calls, and subscribe to dashboard changes by bounded REST polling. A read-only registry projection maps Nivasa state/entity responses into the entity and device record shapes used by Lovelace cards and selectors; it deliberately does not fabricate areas, floors, HA services, or actuator capabilities. The registry subscription refreshes the combined state/entity snapshot every five seconds.
-
-This is still not a complete standalone application bootstrap. The upstream shell currently obtains Home Assistant auth and a Core WebSocket connection, then starts many Core-only subscriptions. A Nivasa host/bootstrap and constrained Home Assistant facade must be implemented before the app can render end-to-end without Home Assistant Core. Do not treat the provider client or registry projection as proof that the Lovelace dashboard is already operational.
+The provider client, registry projection and native panel mount are committed
+on the `nivasa/nivasa-adapter` feature branch. They have not yet been built
+or browser-validated as a standalone tenant application. Do not describe the
+Lovelace integration as complete until the host lifecycle and acceptance tests
+above pass.

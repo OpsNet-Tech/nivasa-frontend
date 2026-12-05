@@ -1,5 +1,6 @@
 import type { Connection } from "home-assistant-js-websocket";
 import { getNivasaClient } from "../../../nivasa/connection";
+import type { NivasaDashboardConfig } from "../../../nivasa/client";
 import type { HomeAssistant } from "../../../types";
 import type { LovelaceResource } from "../resource";
 import type { LovelaceStrategyConfig } from "./strategy";
@@ -49,7 +50,7 @@ export const saveConfig = async (
 ): Promise<void> => {
   const nivasa = getNivasaClient(hass.connection);
   if (nivasa) {
-    await nivasa.saveConfig(config as import("../../../nivasa/client").NivasaDashboardConfig);
+    await nivasa.saveConfig(config as NivasaDashboardConfig);
     return;
   }
   await hass.callWS({ type: "lovelace/config/save", url_path: urlPath, config });

@@ -91,7 +91,10 @@ export class NivasaClient {
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
       throw new TypeError("Nivasa API URL must use HTTP or HTTPS");
     }
-    if (!options.tenantId.trim()) {\n      throw new TypeError("A selected Nivasa tenant ID is required");\n    }\n    if (!options.homeId.trim()) {
+    if (!options.tenantId.trim()) {
+      throw new TypeError("A selected Nivasa tenant ID is required");
+    }
+    if (!options.homeId.trim()) {
       throw new TypeError("A selected Nivasa home ID is required");
     }
     this.baseUrl = parsed.toString().replace(/\/$/, "");
@@ -115,7 +118,8 @@ export class NivasaClient {
     const headers = new Headers(init.headers);
     headers.set("Accept", "application/json");
     headers.set("Authorization", `Bearer ${token}`);
-    headers.set("x-nivasa-tenant-id", this.options.tenantId);\n    headers.set("x-nivasa-home-id", this.options.homeId);
+    headers.set("x-nivasa-tenant-id", this.options.tenantId);
+    headers.set("x-nivasa-home-id", this.options.homeId);
     if (init.body !== undefined && !headers.has("Content-Type")) {
       headers.set("Content-Type", "application/json");
     }

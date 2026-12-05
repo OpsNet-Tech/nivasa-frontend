@@ -36,6 +36,27 @@ describe("NivasaClient", () => {
     expect(init?.cache).toBe("no-store");
   });
 
+  it("loads server-authorized dashboard capabilities", async () => {
+    const capabilities = {
+      dashboard: { view: true, edit: false },
+      devices: { viewState: true, operate: false, configure: false },
+      history: { view: false },
+    };
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response(capabilities));
+    const client = new NivasaClient({
+      baseUrl: "https://api.example.test",
+      tenantId: "tenant-123",
+      homeId: "home-123",
+      getAccessToken: () => "token",
+      fetchImpl,
+    });
+
+    await expect(client.getCapabilities()).resolves.toEqual(capabilities);
+    expect(String(fetchImpl.mock.calls[0][0])).toBe(
+      "https://api.example.test/v1/lovelace/capabilities"
+    );
+  });
+
   it("creates a dashboard when no Nivasa dashboard ID exists", async () => {
     const config: NivasaDashboardConfig = {
       title: "Overview",

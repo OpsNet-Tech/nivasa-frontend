@@ -18,7 +18,8 @@ describe("NivasaClient", () => {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response([]));
     const client = new NivasaClient({
       baseUrl: "https://api.example.test/",
-      tenantId: "tenant-123",\n      homeId: "home-123",
+      tenantId: "tenant-123",
+      homeId: "home-123",
       getAccessToken: () => "access-token",
       fetchImpl,
     });
@@ -29,7 +30,8 @@ describe("NivasaClient", () => {
     const headers = new Headers(init?.headers);
     expect(url).toBe("https://api.example.test/v1/lovelace/states");
     expect(headers.get("Authorization")).toBe("Bearer access-token");
-    expect(headers.get("x-nivasa-tenant-id")).toBe("tenant-123");\n    expect(headers.get("x-nivasa-home-id")).toBe("home-123");
+    expect(headers.get("x-nivasa-tenant-id")).toBe("tenant-123");
+    expect(headers.get("x-nivasa-home-id")).toBe("home-123");
     expect(init?.credentials).toBe("omit");
     expect(init?.cache).toBe("no-store");
   });
@@ -43,6 +45,7 @@ describe("NivasaClient", () => {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response(config));
     const client = new NivasaClient({
       baseUrl: "https://api.example.test",
+      tenantId: "tenant-123",
       homeId: "home-123",
       getAccessToken: () => "token",
       fetchImpl,
@@ -63,6 +66,7 @@ describe("NivasaClient", () => {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response(config));
     const client = new NivasaClient({
       baseUrl: "https://api.example.test",
+      tenantId: "tenant-123",
       homeId: "home-123",
       getAccessToken: () => "token",
       fetchImpl,
@@ -82,6 +86,7 @@ describe("NivasaClient", () => {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response([]));
     const client = new NivasaClient({
       baseUrl: "https://api.example.test",
+      tenantId: "tenant-123",
       homeId: "home-123",
       getAccessToken: () => "token",
       fetchImpl,
@@ -104,6 +109,7 @@ describe("NivasaClient", () => {
     );
     const client = new NivasaClient({
       baseUrl: "https://api.example.test",
+      tenantId: "tenant-123",
       homeId: "home-123",
       getAccessToken: () => "token",
       fetchImpl,
@@ -120,12 +126,14 @@ describe("NivasaClient", () => {
   it("rejects missing home scope and insecure URL schemes", () => {
     expect(() => new NivasaClient({
       baseUrl: "https://api.example.test",
-      tenantId: "tenant-123",\n      homeId: " ",
+      tenantId: "tenant-123",
+      homeId: " ",
       getAccessToken: () => "token",
     })).toThrow("selected Nivasa home ID");
 
     expect(() => new NivasaClient({
       baseUrl: "javascript:alert(1)",
+      tenantId: "tenant-123",
       homeId: "home-123",
       getAccessToken: () => "token",
     })).toThrow("HTTP or HTTPS");

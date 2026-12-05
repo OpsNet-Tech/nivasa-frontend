@@ -14,7 +14,7 @@ const response = (body: unknown, status = 200) =>
 describe("NivasaClient", () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it("scopes every request to the selected home and bearer session", async () => {
+  it("scopes every request to the selected tenant, home and bearer session", async () => {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response([]));
     const client = new NivasaClient({
       baseUrl: "https://api.example.test/",

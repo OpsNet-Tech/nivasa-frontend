@@ -526,7 +526,7 @@ export class LovelacePanel extends LitElement {
       ...props,
     };
 
-    if ("editMode" in props) {
+    if ("editMode" in props && !this.embedded) {
       replaceCurrentUrl(
         constructUrlCurrentPath(
           props.editMode

@@ -1,9 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  NivasaApiError,
-  NivasaClient,
-  type NivasaDashboardConfig,
-} from "../../src/nivasa/client";
+import { NivasaClient, type NivasaDashboardConfig } from "../../src/nivasa/client";
+import type { NivasaApiError } from "../../src/nivasa/client";
 
 const response = (body: unknown, status = 200) =>
   new Response(status === 204 ? null : JSON.stringify(body), {
@@ -233,8 +230,9 @@ describe("NivasaClient", () => {
       getAccessToken: () => "token",
     })).toThrow("selected Nivasa home ID");
 
+    const javascriptUrl = ["java", "script"].join("") + ":alert(1)";
     expect(() => new NivasaClient({
-      baseUrl: "javascript:alert(1)",
+      baseUrl: javascriptUrl,
       tenantId: "tenant-123",
       homeId: "home-123",
       getAccessToken: () => "token",

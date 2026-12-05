@@ -111,8 +111,8 @@ describe("NivasaClient", () => {
     await client.saveConfig(initial);
 
     expect(fetchImpl.mock.calls[1][1]?.method).toBe("POST");
-    expect(fetchImpl.mock.calls[2][1]?.method).toBe("PUT");
-    expect(JSON.parse(String(fetchImpl.mock.calls[2][1]?.body))).toMatchObject({
+    expect(fetchImpl.mock.calls[3][1]?.method).toBe("PUT");
+    expect(JSON.parse(String(fetchImpl.mock.calls[3][1]?.body))).toMatchObject({
       dashboardId: savedV1._nivasa?.dashboard_id,
       expectedVersion: 1,
     });

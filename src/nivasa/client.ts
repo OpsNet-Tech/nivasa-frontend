@@ -30,8 +30,8 @@ export interface NivasaEntityState {
 
 export interface NivasaDashboardConfig {
   title?: string;
-  views: Array<Record<string, unknown>>;
-  resources?: Array<Record<string, unknown>>;
+  views: Record<string, unknown>[];
+  resources?: Record<string, unknown>[];
   _nivasa?: {
     dashboard_id: string | null;
     version: number;
@@ -102,7 +102,7 @@ export class NivasaClient {
   private readonly pollIntervalMs: number;
   private dashboardMetadata?: { dashboard_id: string | null; version: number };
 
-  private rememberDashboardMetadata(config: NivasaDashboardConfig): void {
+  private _rememberDashboardMetadata(config: NivasaDashboardConfig): void {
     const incoming = config._nivasa;
     if (!incoming) return;
     const current = this.dashboardMetadata;
@@ -140,7 +140,7 @@ export class NivasaClient {
     this.pollIntervalMs = interval;
   }
 
-  private async request<T>(
+  private async _request<T>(
     path: string,
     init: RequestInit = {},
     signal?: AbortSignal
@@ -177,7 +177,7 @@ export class NivasaClient {
   }
 
   async getConfig(signal?: AbortSignal): Promise<NivasaDashboardConfig> {
-    const config = await this.request<NivasaDashboardConfig>("/config", {}, signal);
+    const config = await this._request<NivasaDashboardConfig>("/config", {}, signal);
     this.rememberDashboardMetadata(config);
     return config;
   }
